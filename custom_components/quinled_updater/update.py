@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import aiohttp
@@ -24,11 +25,17 @@ from .const import (
     DOMAIN,
     GITHUB_ASSET_DOWNLOAD_URL,
     GITHUB_RELEASES_URL,
+    INFO_PATH,
     MODEL_ASSET_MAP,
     OTA_PATH,
     OTA_SKIP_VALIDATION_FIELD_NAME,
     OTA_UPLOAD_FIELD_NAME,
+    REBOOT_POLL_INTERVAL,
+    REBOOT_REQUEST_TIMEOUT,
+    REBOOT_TIMEOUT,
     WLED_DOMAIN,
+    WLED_REFRESH_POLL_INTERVAL,
+    WLED_REFRESH_TIMEOUT,
 )
 from .coordinator import QuinLEDReleaseCoordinator
 
@@ -282,4 +289,79 @@ class QuinLEDUpdateEntity(CoordinatorEntity[QuinLEDReleaseCoordinator], UpdateEn
         _LOGGER.info(
             "Flashed %s to '%s' (%s)", filename, device.name, self._host
         )
+        # Returning ends the "installing" state in the UI, so hold on until the
+        # device has rebooted and the wled integration has seen the new version.
+        await self._async_wait_for_version(release_version, device.name)
+        await self._async_refresh_wled(release_version)
         await self.coordinator.async_request_refresh()
+
+    async def _async_wait_for_version(
+        self, version: str, device_name: str | None
+    ) -> None:
+        """Poll the device until it reports running the given version."""
+        session = async_get_clientsession(self.hass)
+        info_url = f"http://{self._host}{INFO_PATH}"
+        reported: str | None = None
+
+        try:
+            async with asyncio.timeout(REBOOT_TIMEOUT):
+                while True:
+                    try:
+                        async with session.get(
+                            info_url,
+                            timeout=aiohttp.ClientTimeout(
+                                total=REBOOT_REQUEST_TIMEOUT
+                            ),
+                        ) as response:
+                            response.raise_for_status()
+                            info = await response.json()
+                            if not isinstance(info, dict):
+                                raise ValueError("unexpected /json/info response")
+                            reported = info.get("ver")
+                    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+                        # Expected while the device is rebooting.
+                        _LOGGER.debug("'%s' not reachable yet: %s", device_name, err)
+                    else:
+                        if reported == version:
+                            return
+                    await asyncio.sleep(REBOOT_POLL_INTERVAL)
+        except TimeoutError as err:
+            raise HomeAssistantError(
+                f"Firmware was uploaded to '{device_name}', but it did not report "
+                f"version {version} within {REBOOT_TIMEOUT} seconds "
+                f"(last reported version: {reported or 'none'})"
+            ) from err
+
+    async def _async_refresh_wled(self, version: str) -> None:
+        """Make the wled integration pick up the new version.
+
+        Its websocket can take a while to notice that the device rebooted, and
+        installed_version is read from its update entity.
+        """
+        if not self._wled_update_entity_id:
+            return
+        try:
+            await self.hass.services.async_call(
+                "homeassistant",
+                "update_entity",
+                {"entity_id": [self._wled_update_entity_id]},
+                blocking=True,
+            )
+        except HomeAssistantError as err:
+            # The flash itself succeeded; wled catches up on its own later.
+            _LOGGER.warning(
+                "Could not refresh %s: %s", self._wled_update_entity_id, err
+            )
+            return
+
+        # The call returns before the refresh has run if wled refreshed recently.
+        try:
+            async with asyncio.timeout(WLED_REFRESH_TIMEOUT):
+                while self.installed_version != version:
+                    await asyncio.sleep(WLED_REFRESH_POLL_INTERVAL)
+        except TimeoutError:
+            _LOGGER.warning(
+                "%s does not show version %s yet, although the device runs it",
+                self._wled_update_entity_id,
+                version,
+            )

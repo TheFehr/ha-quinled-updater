@@ -24,7 +24,8 @@ matching asset from the QuinLED-Firmware GitHub releases instead.
   configuration needed**.
 - Polls the QuinLED-Firmware GitHub releases for the latest version.
 - On **Install**, resolves the correct release asset for that board, downloads
-  it, and uploads it to the device's OTA endpoint.
+  it, uploads it to the device's OTA endpoint, and waits until the rebooted
+  device reports the new version.
 
 ## Installation (HACS custom repository)
 
