@@ -34,6 +34,13 @@ SCAN_INTERVAL = timedelta(hours=1)
 OTA_UPLOAD_FIELD_NAME = "file"
 OTA_PATH = "/update"
 
+# After an upload the device reboots into the new firmware. Poll its own info
+# endpoint until it reports the new version (all values in seconds).
+INFO_PATH = "/json/info"
+REBOOT_POLL_INTERVAL = 2
+REBOOT_REQUEST_TIMEOUT = 5
+REBOOT_TIMEOUT = 90
+
 # The device's own /update form posts this alongside the file (as a hidden
 # input toggled by an "Ignore firmware validation" checkbox) to bypass its
 # release-name safety check. Not a persistent device setting - must be sent
