@@ -312,7 +312,10 @@ class QuinLEDUpdateEntity(CoordinatorEntity[QuinLEDReleaseCoordinator], UpdateEn
                             ),
                         ) as response:
                             response.raise_for_status()
-                            reported = (await response.json()).get("ver")
+                            info = await response.json()
+                            if not isinstance(info, dict):
+                                raise ValueError("unexpected /json/info response")
+                            reported = info.get("ver")
                     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
                         # Expected while the device is rebooting.
                         _LOGGER.debug("'%s' not reachable yet: %s", device_name, err)
