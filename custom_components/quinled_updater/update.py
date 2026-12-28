@@ -34,6 +34,8 @@ from .const import (
     REBOOT_REQUEST_TIMEOUT,
     REBOOT_TIMEOUT,
     WLED_DOMAIN,
+    WLED_REFRESH_POLL_INTERVAL,
+    WLED_REFRESH_TIMEOUT,
 )
 from .coordinator import QuinLEDReleaseCoordinator
 
@@ -290,7 +292,7 @@ class QuinLEDUpdateEntity(CoordinatorEntity[QuinLEDReleaseCoordinator], UpdateEn
         # Returning ends the "installing" state in the UI, so hold on until the
         # device has rebooted and the wled integration has seen the new version.
         await self._async_wait_for_version(release_version, device.name)
-        await self._async_refresh_wled()
+        await self._async_refresh_wled(release_version)
         await self.coordinator.async_request_refresh()
 
     async def _async_wait_for_version(
@@ -330,8 +332,8 @@ class QuinLEDUpdateEntity(CoordinatorEntity[QuinLEDReleaseCoordinator], UpdateEn
                 f"(last reported version: {reported or 'none'})"
             ) from err
 
-    async def _async_refresh_wled(self) -> None:
-        """Make the wled integration re-read the device now.
+    async def _async_refresh_wled(self, version: str) -> None:
+        """Make the wled integration pick up the new version.
 
         Its websocket can take a while to notice that the device rebooted, and
         installed_version is read from its update entity.
@@ -349,4 +351,17 @@ class QuinLEDUpdateEntity(CoordinatorEntity[QuinLEDReleaseCoordinator], UpdateEn
             # The flash itself succeeded; wled catches up on its own later.
             _LOGGER.warning(
                 "Could not refresh %s: %s", self._wled_update_entity_id, err
+            )
+            return
+
+        # The call returns before the refresh has run if wled refreshed recently.
+        try:
+            async with asyncio.timeout(WLED_REFRESH_TIMEOUT):
+                while self.installed_version != version:
+                    await asyncio.sleep(WLED_REFRESH_POLL_INTERVAL)
+        except TimeoutError:
+            _LOGGER.warning(
+                "%s does not show version %s yet, although the device runs it",
+                self._wled_update_entity_id,
+                version,
             )
