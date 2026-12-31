@@ -9,9 +9,9 @@
   },
   "customManagers": [
     {
-      "description": "npm packages the release workflow runs through npx",
+      "description": "npm packages the release script runs through npx",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/release\\.yaml$/"],
+      "managerFilePatterns": ["/^scripts/release\\.sh$/"],
       "matchStrings": ["-p (?<depName>@?[a-z0-9./-]+)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "datasourceTemplate": "npm"
     }
