@@ -1,0 +1,23 @@
+name: Pull request title
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  title:
+    name: Conventional Commits title
+    runs-on: ubuntu-latest
+    steps:
+      # A squash merge uses the title as the commit message, and release.yaml
+      # works out the next version from it.
+      - name: Check title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! [[ "$TITLE" =~ ^(feat|fix|perf|revert|docs|test|ci|chore)(\([a-z0-9._/-]+\))?!?:\ .+ ]]; then
+            echo "::error::The title '$TITLE' is not a Conventional Commit: <type>[(scope)][!]: <summary>, with a type of feat, fix, perf or revert (which release) or docs, test, ci or chore (which do not)."
+            exit 1
+          fi
