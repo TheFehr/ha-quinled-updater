@@ -1,5 +1,7 @@
 # QuinLED Firmware Updater
 
+[![Release](https://img.shields.io/github/v/release/TheFehr/ha-quinled-updater)](https://github.com/TheFehr/ha-quinled-updater/releases)
+
 A small Home Assistant custom integration that adds a proper **Install** update
 button for QuinLED boards running the [QuinLED-Firmware](https://github.com/intermittech/QuinLED-Firmware)
 WLED fork.
@@ -9,8 +11,8 @@ WLED fork.
 The core `wled` integration already gives every QuinLED board an `update`
 entity — but it points at *vanilla* upstream WLED, which is the wrong
 firmware for these boards. This integration adds a second, correct `update`
-entity per device (merged onto the same device page) that flashes the
-matching asset from the QuinLED-Firmware GitHub releases instead.
+entity per device that flashes the matching asset from the QuinLED-Firmware
+GitHub releases instead.
 
 ## Requirements
 
@@ -27,30 +29,25 @@ matching asset from the QuinLED-Firmware GitHub releases instead.
   it, uploads it to the device's OTA endpoint, and waits until the rebooted
   device reports the new version.
 
-## Installation (HACS custom repository)
+## Installation
 
-1. HACS → the "⋮" menu (top right) → **Custom repositories**.
-2. Repository: `https://github.com/TheFehr/ha-quinled-updater`, Category: **Integration**.
-3. Install "QuinLED Firmware Updater", restart Home Assistant.
-4. Settings → Devices & Services → **Add Integration** → "QuinLED Firmware Updater".
+[![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=TheFehr&repository=ha-quinled-updater&category=integration)
 
-## Known limitation: device merging
+1. Click the button above, or in HACS open the "⋮" menu → **Custom
+   repositories** and add `https://github.com/TheFehr/ha-quinled-updater` as an
+   **Integration**.
+2. Download "QuinLED Firmware Updater" and restart Home Assistant.
+3. Add the integration:
 
-The update entity is normally created on the *same* device page as your
-existing WLED entities (light, sensors, etc.), matched by device identifier.
-On instances where the `wled` integration's device registry has a leftover
-duplicate device row for the same physical unit (seen after an upstream WLED
-unique-ID migration — see
-[home-assistant/core#157901](https://github.com/home-assistant/core/pull/157901)
-— left an orphaned empty device behind instead of cleaning it up), Home
-Assistant's device lookup can be ambiguous and the update entity ends up on
-its own separate device page instead. It's still fully functional either
-way — this only affects which device page it's grouped under. There's no
-supported way to fix this from within this integration: removing the stale
-duplicate requires the `wled` integration itself to support device removal
-via `async_remove_config_entry_device`, which it doesn't as of this writing.
-If you hit this, check Settings → Devices for a duplicate entry with 0
-entities under the affected device's name.
+[![Add the integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=quinled_updater)
+
+HACS then offers new versions as updates. What changed is listed on the
+[releases page](https://github.com/TheFehr/ha-quinled-updater/releases).
+
+## Where the update entity appears
+
+Each board gets a second device entry with the same name, linked to the
+original WLED device, and the update entity is on that one.
 
 ## Known boards
 
@@ -60,6 +57,7 @@ entities under the affected device's name.
 | `An-Penta-Mini` | `An-Penta-Mini` (used as-is) |
 | `Dig2Go-Audioreactive` | `Dig2Go-Audioreactive` (used as-is) |
 | `Dig-Uno-Audioreactive` | `Dig-Uno-V3-AEplus` (legacy name, mapped) |
+| `Dig-Quad-Audioreactive` | `Dig-Quad-V3` (legacy name, mapped) |
 
 Most boards' self-reported model name matches a release asset name exactly
 and need no special handling. A few older firmware builds report a legacy
@@ -71,6 +69,15 @@ If a device's Install button fails with "No matching QuinLED-Firmware release
 asset", the error message names the model it tried and lists every asset
 actually available in the latest release — add a mapping entry for it and
 reload the integration.
+
+## Releases
+
+Every merge to `main` is released automatically, with the version worked out
+from the pull request title. Titles follow
+[Conventional Commits](https://www.conventionalcommits.org/): `fix:`, `perf:`
+and `revert:` release a patch, `feat:` a minor, and a `!` after the type
+(`feat!:`) a major version. `docs:`, `test:`, `ci:` and `chore:` do not release.
+The version in `manifest.json` is a placeholder; the release fills in the real one.
 
 ## License
 

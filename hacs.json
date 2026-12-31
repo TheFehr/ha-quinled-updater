@@ -1,5 +1,8 @@
 {
   "name": "QuinLED Firmware Updater",
   "content_in_root": false,
-  "render_readme": true
+  "render_readme": true,
+  "zip_release": true,
+  "filename": "quinled_updater.zip",
+  "hide_default_branch": true
 }

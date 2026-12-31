@@ -143,9 +143,8 @@ class QuinLEDUpdateEntity(CoordinatorEntity[QuinLEDReleaseCoordinator], UpdateEn
 
         # Deliberately NOT reusing the wled device's own identifiers here.
         # On instances where the device registry has a leftover duplicate
-        # device row for the same identifiers (see README "Known
-        # limitation"), asking HA to find-or-create by those identifiers is
-        # ambiguous and can attach us to the wrong (or a fresh, unnamed) row.
+        # device row for the same identifiers, asking HA to find-or-create
+        # by those identifiers is ambiguous and can attach us to the wrong (or a fresh, unnamed) row.
         # Using our own domain-scoped identifier is always unambiguous; the
         # `name`/`manufacturer`/`model` fields (copied from the real device)
         # plus `via_device` keep it correctly labelled and visually grouped
